@@ -1,16 +1,3 @@
-# -*- coding: utf-8 -*-
-"""
-Script CORRIGIDO para baixar imagens de saches e latas de racao pet.
-Chrome VISIVEL para o usuario acompanhar o processo.
-
-CORRECOES APLICADAS:
-1. Seletor de links: usa 'a.poly-component__title' (confirmado funcional)
-2. Imagens de produto: filtra por alt contendo 'Imagem' (galeria do ML)
-3. URLs: usa sufixo -F (full) direto, sem conversao
-4. Fallback seguro: pega a maior imagem mlstatic (> 300px)
-5. Chrome VISIVEL para o usuario ver tudo
-"""
-
 import os
 import re
 import sys
@@ -30,6 +17,8 @@ from selenium.webdriver.support import expected_conditions as EC
 from webdriver_manager.chrome import ChromeDriverManager
 
 # -------------------- CONFIGURACAO --------------------
+
+
 DIRETORIO_DESTINO = r"C:\Users\dudin\OneDrive\Documentos\sachês"
 
 # -------------------- LISTA DE PRODUTOS --------------------
@@ -150,14 +139,16 @@ def fechar_popups(driver):
         pass
 
 
+
 def extrair_imagem_pagina_produto(driver):
+
     """
     Na pagina do produto do ML, extrai a imagem principal da galeria.
     As imagens da galeria tem alt='Imagem X de Y de ...' e sao as maiores.
     """
+
     imgs = driver.find_elements(By.TAG_NAME, 'img')
     
-    # Estrategia 1: Imagens da galeria (alt comeca com "Imagem")
     gallery_imgs = []
     for img in imgs:
         src = img.get_attribute('src') or ''
@@ -174,7 +165,6 @@ def extrair_imagem_pagina_produto(driver):
         print(f"      [Galeria] {best['w']}x{best['h']} - {best['alt'][:50]}")
         return best['src']
     
-    # Estrategia 2: Maior imagem mlstatic na pagina (> 300px)
     big_imgs = []
     for img in imgs:
         src = img.get_attribute('src') or ''
@@ -202,15 +192,13 @@ def buscar_produto(driver, nome_arquivo, query, diretorio):
         print(f"   [PULAR] Ja existe: {existentes[0].name}")
         return True
     
-    # 1. Busca no Mercado Livre
     search_url = f"https://lista.mercadolivre.com.br/{query.replace(' ', '-')}"
     print(f"   Buscando: {search_url[:80]}...")
     driver.get(search_url)
     time.sleep(3)
     
     fechar_popups(driver)
-    
-    # 2. Encontra resultados com seletor CORRETO
+
     results = driver.find_elements(By.CSS_SELECTOR, 'a.poly-component__title')
     
     if not results:
@@ -219,7 +207,6 @@ def buscar_produto(driver, nome_arquivo, query, diretorio):
     
     print(f"   {len(results)} resultados encontrados")
     
-    # 3. Clica no primeiro resultado
     primeiro = results[0]
     titulo = primeiro.text[:60]
     print(f"   Entrando em: {titulo}...")
@@ -230,15 +217,13 @@ def buscar_produto(driver, nome_arquivo, query, diretorio):
         driver.execute_script("arguments[0].click();", primeiro)
     
     time.sleep(4)
-    
-    # 4. Extrai imagem da galeria do produto
+
     img_url = extrair_imagem_pagina_produto(driver)
     
     if not img_url:
         print(f"   [!] Sem imagem na pagina do produto. Tentando Google Images...")
         return buscar_google_images(driver, nome_arquivo, query, diretorio)
-    
-    # 5. Baixa a imagem
+
     ext = '.webp'
     if '.jpg' in img_url.lower() or '.jpeg' in img_url.lower():
         ext = '.jpg'
@@ -267,20 +252,16 @@ def buscar_google_images(driver, nome_arquivo, query, diretorio):
     driver.get(url)
     time.sleep(3)
     
-    # Clica na primeira imagem do resultado
     try:
-        # Imagens de resultado do Google
         result_imgs = driver.find_elements(By.CSS_SELECTOR, 'div[data-ri] img, div.isv-r img')
         
         if not result_imgs:
             result_imgs = driver.find_elements(By.CSS_SELECTOR, '#search img, #islrg img')
         
         if result_imgs:
-            # Clica na primeira
             result_imgs[0].click()
             time.sleep(2)
             
-            # Pega a imagem grande do painel lateral
             large_imgs = driver.find_elements(By.CSS_SELECTOR, 'img[jsname="kn3ccd"], img.sFlh5c, img.iPVvYb')
             
             for limg in large_imgs:
